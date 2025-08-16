@@ -2,13 +2,13 @@
 
 {% block content %}
 <div class="welcome-section">
-  <h2>📊 Admin Dashboard</h2>
+  <h2>Admin Dashboard</h2>
   <p>Monitor security events, contact messages, and system activity</p>
 </div>
 
 <!-- User Statistics Section -->
 <div class="dashboard-section">
-  <h3>👥 User Statistics</h3>
+  <h3>User Statistics</h3>
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
     <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 15px; text-align: center;">
       <h4 style="margin: 0; font-size: 2rem;">{{ total_users }}</h4>
@@ -29,11 +29,11 @@
 
 <!-- User Management Section -->
 <div class="dashboard-section">
-  <h3>👥 User Management</h3>
+  <h3>User Management</h3>
   <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
-    <input type="text" id="userSearch" placeholder="🔍 Search users by email..." style="width: 70%; padding: 0.5rem; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 0.9rem;" onkeyup="filterUsers()">
+    <input type="text" id="userSearch" placeholder="Search users by email..." style="width: 70%; padding: 0.5rem; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 0.9rem;" onkeyup="filterUsers()">
     <a href="{{ url_for('admin_users') }}" style="background: #17a2b8; color: white; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; font-size: 0.9rem; transition: all 0.3s ease;" onmouseover="this.style.background='#138496'" onmouseout="this.style.background='#17a2b8'">
-      📊 Full User Management
+      Full User Management
     </a>
   </div>
   
@@ -56,7 +56,7 @@
                   <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirmDelete('{{ user.email }}')">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     <button type="submit" style="background: #dc3545; color: white; border: none; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.7rem; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.background='#c82333'" onmouseout="this.style.background='#dc3545'">
-                      🗑️ Delete
+                      Delete
                     </button>
                   </form>
                 {% endif %}
@@ -72,7 +72,7 @@
 </div>
 
 <div class="dashboard-section">
-  <h3>📧 Recent Contact Messages</h3>
+  <h3>Recent Contact Messages</h3>
   {% if messages %}
     <ul style="list-style: none; padding: 0;">
       {% for m in messages %}
@@ -89,7 +89,7 @@
 </div>
 
 <div class="dashboard-section">
-  <h3>📋 Recent Security Logs</h3>
+  <h3>Recent Security Logs</h3>
   {% if logs %}
     <ul style="list-style: none; padding: 0;">
       {% for l in logs %}
@@ -108,7 +108,7 @@
 </div>
 
 <div class="export-link">
-  <a href='/admin/logs.csv'>📥 Export Logs CSV</a>
+  <a href='/admin/logs.csv'>Export Logs CSV</a>
 </div>
 
 <script>
@@ -128,7 +128,7 @@ function filterUsers() {
 }
 
 function confirmDelete(userEmail) {
-  return confirm(`⚠️ WARNING: Are you sure you want to delete user account "${userEmail}"?\n\nThis action will:\n• Permanently delete the user account\n• Remove all associated data\n• Cannot be undone\n\nAre you absolutely sure?`);
+        return confirm(`WARNING: Are you sure you want to delete user account "${userEmail}"?\n\nThis action will:\n• Permanently delete the user account\n• Remove all associated data\n• Cannot be undone\n\nAre you absolutely sure?`);
 }
 </script>
 {% endblock %}

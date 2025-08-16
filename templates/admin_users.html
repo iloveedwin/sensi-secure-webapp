@@ -2,13 +2,13 @@
 
 {% block content %}
 <div class="welcome-section">
-  <h2>👥 User Management</h2>
+  <h2>User Management</h2>
   <p>Manage all user accounts in the system</p>
 </div>
 
 <!-- User Statistics -->
 <div class="dashboard-section">
-  <h3>📊 User Overview</h3>
+  <h3>User Overview</h3>
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
     <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 15px; text-align: center;">
       <h4 style="margin: 0; font-size: 2rem;">{{ users.total }}</h4>
@@ -81,7 +81,7 @@
                   <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirmDelete('{{ user.email }}')">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     <button type="submit" style="background: #dc3545; color: white; border: none; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.7rem; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.background='#c82333'" onmouseout="this.style.background='#dc3545'">
-                      🗑️ Delete
+                      Delete
                     </button>
                   </form>
                 {% else %}
@@ -154,7 +154,7 @@ function filterUsers() {
 }
 
 function confirmDelete(userEmail) {
-  return confirm(`⚠️ WARNING: Are you sure you want to delete user account "${userEmail}"?\n\nThis action will:\n• Permanently delete the user account\n• Remove all associated data\n• Cannot be undone\n\nAre you absolutely sure?`);
+        return confirm(`WARNING: Are you sure you want to delete user account "${userEmail}"?\n\nThis action will:\n• Permanently delete the user account\n• Remove all associated data\n• Cannot be undone\n\nAre you absolutely sure?`);
 }
 
 // Initialize filters

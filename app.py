@@ -1,4 +1,4 @@
-# Sensi Secure Web App (Hardened Starter) - DOCKER LIVE RELOAD WORKING! 🎉
+# Sensi Secure Web App (Hardened Starter) - DOCKER LIVE RELOAD WORKING!
 # ---------------------------------------
 # Single-file Flask app implementing the features we agreed:
 # - Auth with bcrypt, roles (admin/user)
@@ -654,13 +654,38 @@ def reset_password_request():
             # Create reset URL
             reset_url = url_for('reset_password', token=token, _external=True)
             
-            # For local system, show popup with reset link instead of sending email
-            log_event('PASSWORD_RESET_LINK_CREATED', f'Password reset link created for {email}', 'INFO')
+                    # Send email if configured, otherwise show popup for local development
+        if EMAIL_CONFIGURED:
+            # Send real email
+            subject = "Password Reset Request - Sensi"
+            body = f"""
+            <html>
+            <body>
+                <h2>Password Reset Request</h2>
+                <p>Hello,</p>
+                <p>You have requested a password reset for your Sensi account.</p>
+                <p><strong>Click the link below to reset your password:</strong></p>
+                <p><a href="{reset_url}" style="background: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; display: inline-block;">Reset Password</a></p>
+                <p><strong>Important:</strong> This link expires in 24 hours and can only be used once.</p>
+                <p>If you didn't request this reset, please ignore this email.</p>
+                <p>Best regards,<br>Sensi Security Team</p>
+            </body>
+            </html>
+            """
             
-            # Store the reset URL in session for the popup
+            if send_email(email, subject, body):
+                log_event('PASSWORD_RESET_EMAIL_SENT', f'Password reset email sent to {email}', 'INFO')
+                flash('Password reset link has been sent to your email address.')
+                return redirect(url_for('login'))
+            else:
+                log_event('PASSWORD_RESET_EMAIL_FAILED', f'Failed to send password reset email to {email}', 'ERROR')
+                flash('Failed to send password reset email. Please try again later.')
+                return redirect(url_for('login'))
+        else:
+            # Fallback to popup for local development
+            log_event('PASSWORD_RESET_LINK_CREATED', f'Password reset link created for {email}', 'INFO')
             session['reset_url'] = reset_url
             session['reset_email'] = email
-            
             flash('Password reset link has been created! Click the link below to reset your password.')
             return redirect(url_for('password_reset_popup'))
         else:
@@ -831,6 +856,13 @@ if not os.path.exists('templates/base.html'):
       padding: 20px;
     }
     
+    /* Mobile-first responsive design */
+    @media (max-width: 768px) {
+      .container {
+        padding: 10px;
+      }
+    }
+    
     nav {
       background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(10px);
@@ -855,10 +887,21 @@ if not os.path.exists('templates/base.html'):
       text-decoration: none;
     }
     
+    /* Mobile navigation */
+    .nav-toggle {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      color: #667eea;
+      cursor: pointer;
+    }
+    
     .nav-links {
       display: flex;
       gap: 2rem;
       list-style: none;
+      align-items: center;
     }
     
     .nav-links a {
@@ -868,12 +911,59 @@ if not os.path.exists('templates/base.html'):
       border-radius: 25px;
       transition: all 0.3s ease;
       font-weight: 500;
+      white-space: nowrap;
     }
     
     .nav-links a:hover {
       background: #667eea;
       color: white;
       transform: translateY(-2px);
+    }
+    
+    /* Mobile navigation styles */
+    @media (max-width: 768px) {
+      .nav-toggle {
+        display: block;
+      }
+      
+      .nav-links {
+        position: fixed;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: rgba(255, 255, 255, 0.98);
+        flex-direction: column;
+        gap: 0;
+        padding: 1rem 0;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        transform: translateY(-100%);
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+      }
+      
+      .nav-links.active {
+        transform: translateY(0);
+        opacity: 1;
+        visibility: visible;
+      }
+      
+      .nav-links li {
+        width: 100%;
+        text-align: center;
+      }
+      
+      .nav-links a {
+        display: block;
+        padding: 1rem;
+        border-radius: 0;
+        border-bottom: 1px solid #eee;
+      }
+      
+      .nav-links a:hover {
+        background: #f8f9fa;
+        transform: none;
+      }
     }
     
     .main-content {
@@ -884,6 +974,14 @@ if not os.path.exists('templates/base.html'):
       margin: 2rem auto;
       padding: 2rem;
       max-width: 800px;
+    }
+    
+    @media (max-width: 768px) {
+      .main-content {
+        margin: 1rem;
+        padding: 1.5rem;
+        border-radius: 15px;
+      }
     }
     
     h1, h2, h3 {
@@ -904,6 +1002,20 @@ if not os.path.exists('templates/base.html'):
     h3 {
       font-size: 1.5rem;
       color: #555;
+    }
+    
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 2rem;
+      }
+      
+      h2 {
+        font-size: 1.5rem;
+      }
+      
+      h3 {
+        font-size: 1.3rem;
+      }
     }
     
     p {
@@ -955,6 +1067,8 @@ if not os.path.exists('templates/base.html'):
       text-decoration: none;
       display: inline-block;
       text-align: center;
+      width: 100%;
+      max-width: 300px;
     }
     
     .btn:hover {
@@ -964,6 +1078,14 @@ if not os.path.exists('templates/base.html'):
     
     .btn:active {
       transform: translateY(-1px);
+    }
+    
+    @media (max-width: 768px) {
+      .btn {
+        padding: 15px 20px;
+        font-size: 1.1rem;
+        max-width: 100%;
+      }
     }
     
     .messages {
@@ -986,21 +1108,21 @@ if not os.path.exists('templates/base.html'):
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     }
     
-         .messages li:last-child {
-       margin-bottom: 0;
-     }
-     
-     .messages li.success {
-       background: #d4edda;
-       border-left-color: #28a745;
-       color: #155724;
-     }
-     
-     .messages li.error {
-       background: #f8d7da;
-       border-left-color: #dc3545;
-       color: #721c24;
-     }
+    .messages li:last-child {
+      margin-bottom: 0;
+    }
+    
+    .messages li.success {
+      background: #d4edda;
+      border-left-color: #28a745;
+      color: #155724;
+    }
+    
+    .messages li.error {
+      background: #f8d7da;
+      border-left-color: #dc3545;
+      color: #721c24;
+    }
     
     .dashboard-section {
       background: #f8f9fa;
@@ -1015,6 +1137,13 @@ if not os.path.exists('templates/base.html'):
       color: #667eea;
     }
     
+    @media (max-width: 768px) {
+      .dashboard-section {
+        padding: 1rem;
+        margin-bottom: 1rem;
+      }
+    }
+    
     .log-item {
       background: white;
       padding: 1rem;
@@ -1024,6 +1153,7 @@ if not os.path.exists('templates/base.html'):
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
       font-family: 'Courier New', monospace;
       font-size: 0.9rem;
+      word-break: break-word;
     }
     
     .log-item.warn {
@@ -1047,6 +1177,7 @@ if not os.path.exists('templates/base.html'):
       text-decoration: none;
       font-weight: 600;
       transition: all 0.3s ease;
+      display: inline-block;
     }
     
     .export-link a:hover {
@@ -1058,6 +1189,12 @@ if not os.path.exists('templates/base.html'):
     .welcome-section {
       text-align: center;
       padding: 3rem 0;
+    }
+    
+    @media (max-width: 768px) {
+      .welcome-section {
+        padding: 2rem 0;
+      }
     }
     
     .welcome-section h1 {
@@ -1074,6 +1211,13 @@ if not os.path.exists('templates/base.html'):
     }
     
     @media (max-width: 768px) {
+      .welcome-section p {
+        font-size: 1rem;
+      }
+    }
+    
+    /* Mobile-specific improvements */
+    @media (max-width: 768px) {
       .nav-links {
         flex-direction: column;
         gap: 1rem;
@@ -1084,12 +1228,121 @@ if not os.path.exists('templates/base.html'):
         padding: 1.5rem;
       }
       
+      /* Better mobile form layout */
+      .form-group input,
+      .form-group textarea {
+        font-size: 16px; /* Prevents zoom on iOS */
+        padding: 15px 16px;
+      }
+      
+      /* Mobile-friendly buttons */
+      .btn {
+        min-height: 44px; /* Better touch target */
+      }
+      
+      /* Mobile grid adjustments */
+      .grid-container {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+      
+      /* Mobile table improvements */
+      .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      
+      /* Mobile card improvements */
+      .card {
+        margin-bottom: 1rem;
+      }
+    }
+    
+    /* Touch-friendly improvements */
+    @media (hover: none) and (pointer: coarse) {
+      .btn:hover {
+        transform: none;
+      }
+      
+      .nav-links a:hover {
+        transform: none;
+      }
+    }
+    
+    /* Additional mobile improvements */
+    @media (max-width: 768px) {
+      .role-selection {
+        flex-direction: column !important;
+        gap: 0.5rem !important;
+      }
+      
+      .role-selection label {
+        min-width: 100% !important;
+        padding: 0.5rem !important;
+        background: #f8f9fa !important;
+        border-radius: 8px !important;
+        border: 2px solid #e1e5e9 !important;
+        transition: all 0.3s ease !important;
+      }
+      
+      .role-selection label:has(input:checked) {
+        border-color: #667eea !important;
+        background: #e8f0fe !important;
+      }
+      
+      .role-selection input[type="radio"] {
+        margin-right: 0.5rem !important;
+      }
+      
+      /* Better mobile spacing */
+      .form-group {
+        margin-bottom: 1.2rem !important;
+      }
+      
+      /* Mobile-friendly contact form */
+      .contact-form textarea {
+        min-height: 120px !important;
+      }
+      
+      /* Mobile table improvements */
+      .table-responsive {
+        border: 0 !important;
+      }
+      
+      .table-responsive table {
+        border: 0 !important;
+      }
+      
+      .table-responsive td,
+      .table-responsive th {
+        border: 0 !important;
+        padding: 0.5rem !important;
+        font-size: 0.9rem !important;
+      }
+    }
+    
+    /* Extra small mobile devices */
+    @media (max-width: 480px) {
+      .container {
+        padding: 5px !important;
+      }
+      
+      .main-content {
+        margin: 0.5rem !important;
+        padding: 1rem !important;
+      }
+      
+      .btn {
+        padding: 18px 20px !important;
+        font-size: 1.2rem !important;
+      }
+      
       h1 {
-        font-size: 2rem;
+        font-size: 1.8rem !important;
       }
       
       h2 {
-        font-size: 1.5rem;
+        font-size: 1.4rem !important;
       }
     }
   </style>
@@ -1097,10 +1350,11 @@ if not os.path.exists('templates/base.html'):
 <body>
   <nav>
     <div class="container">
-      <a href="/" class="nav-brand">🔒 Sensi</a>
-      <ul class="nav-links">
-        <li><a href="/">🏠 Home</a></li>
-        <li><a href="/contact">📧 Contact</a></li>
+             <a href="/" class="nav-brand">Sensi</a>
+      <button class="nav-toggle" onclick="toggleNav()">☰</button>
+      <ul class="nav-links" id="navLinks">
+                 <li><a href="/">Home</a></li>
+         <li><a href="/contact">Contact</a></li>
         {% if current_user.is_authenticated %}
             {% if current_user.role == 'admin' %}
                 <li><a href="/dashboard">Admin Dashboard</a></li>
@@ -1109,30 +1363,64 @@ if not os.path.exists('templates/base.html'):
             {% endif %}
             <li><a href="/logout">Logout</a></li>
         {% else %}
-            <li><a href="/login">🔑 Login</a></li>
-            <li><a href="/register">📝 Register</a></li>
+                         <li><a href="/login">Login</a></li>
+             <li><a href="/register">Register</a></li>
         {% endif %}
       </ul>
     </div>
   </nav>
   
   <div class="container">
-         {% with messages = get_flashed_messages(with_categories=true) %}
-       {% if messages %}
-         <div class="messages">
-           <ul>
-             {% for category, m in messages %}
-               <li class="{{ category if category != 'message' else '' }}">{{ m }}</li>
-             {% endfor %}
-           </ul>
-         </div>
-       {% endif %}
-     {% endwith %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="messages">
+          <ul>
+            {% for category, m in messages %}
+              <li class="{{ category if category != 'message' else '' }}">{{ m }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    {% endwith %}
     
-    <div class="main-content">
-      {% block content %}{% endblock %}
-    </div>
-  </div>
+         <div class="main-content">
+       {% block content %}{% endblock %}
+     </div>
+   </div>
+   
+   <!-- Footer -->
+   <footer style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-top: 1px solid rgba(0, 0, 0, 0.1); margin-top: 3rem; padding: 2rem 0; text-align: center;">
+     <div class="container">
+       <p style="margin: 0; color: #666; font-size: 0.9rem; line-height: 1.6;">
+         © 2025 Sensi Company | Secure Cloud Deployment | Privacy & Security by Design
+       </p>
+     </div>
+   </footer>
+   
+   <script>
+    function toggleNav() {
+      const navLinks = document.getElementById('navLinks');
+      navLinks.classList.toggle('active');
+    }
+    
+    // Close mobile nav when clicking outside
+    document.addEventListener('click', function(event) {
+      const nav = document.querySelector('nav');
+      const navLinks = document.getElementById('navLinks');
+      
+      if (!nav.contains(event.target) && navLinks.classList.contains('active')) {
+        navLinks.classList.remove('active');
+      }
+    });
+    
+    // Close mobile nav when clicking a link
+    document.querySelectorAll('.nav-links a').forEach(link => {
+      link.addEventListener('click', () => {
+        const navLinks = document.getElementById('navLinks');
+        navLinks.classList.remove('active');
+      });
+    });
+  </script>
 </body>
 </html>
 """)
@@ -1141,27 +1429,74 @@ if not os.path.exists('templates/home.html'):
     with open('templates/home.html', 'w', encoding='utf-8') as f:
         f.write("""{% extends 'base.html' %}{% block content %}
 <div class="welcome-section">
-  <h1>🔒 Welcome to Sensi Company</h1>
+     <h1>Welcome to Sensi Company</h1>
   <p>A hardened, secure web application with enterprise-grade security features</p>
 </div>
 
 <div style="text-align: center; margin-top: 2rem;">
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
-    <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 15px; border-left: 4px solid #667eea;">
-      <h3>🔐 Security First</h3>
-      <p>bcrypt authentication, CSRF protection, and comprehensive audit logging</p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
+             <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 15px; border-left: 4px solid #667eea;">
+         <h3>Security First</h3>
+         <p>bcrypt authentication, CSRF protection, and comprehensive audit logging</p>
+       </div>
+       
+       <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 15px; border-left: 4px solid #28a745;">
+         <h3>Admin Dashboard</h3>
+         <p>Monitor security events, view messages, and export audit logs</p>
+       </div>
+       
+       <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 15px; border-left: 4px solid #ffc107;">
+         <h3>Ready to Deploy</h3>
+         <p>Production-ready with Docker support and environment configuration</p>
+       </div>
     </div>
     
-    <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 15px; border-left: 4px solid #28a745;">
-      <h3>📊 Admin Dashboard</h3>
-      <p>Monitor security events, view messages, and export audit logs</p>
-    </div>
-    
-    <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 15px; border-left: 4px solid #ffc107;">
-      <h3>🚀 Ready to Deploy</h3>
-      <p>Production-ready with Docker support and environment configuration</p>
-    </div>
-  </div>
+    <style>
+      @media (max-width: 768px) {
+        .grid-container {
+          grid-template-columns: 1fr !important;
+          gap: 1rem !important;
+        }
+        
+        .dashboard-section {
+          padding: 1rem !important;
+          margin-bottom: 1rem !important;
+        }
+        
+        .user-item {
+          padding: 0.8rem !important;
+        }
+        
+        .user-item .flex-container {
+          flex-direction: column !important;
+          gap: 0.5rem !important;
+        }
+        
+        .user-item .user-info {
+          text-align: center !important;
+        }
+        
+        .user-item .user-actions {
+          justify-content: center !important;
+          flex-wrap: wrap !important;
+          gap: 0.5rem !important;
+        }
+        
+        .search-container {
+          flex-direction: column !important;
+          gap: 1rem !important;
+        }
+        
+        .search-container input {
+          width: 100% !important;
+        }
+        
+        .search-container a {
+          width: 100% !important;
+          text-align: center !important;
+        }
+      }
+    </style>
 </div>
 {% endblock %}
 """)
@@ -1178,7 +1513,7 @@ if not os.path.exists('templates/login.html'):
   {{ form.hidden_tag() }}
   
   <div class="form-group">
-    <label for="{{ form.email.id }}">📧 Email Address</label>
+    <label for="{{ form.email.id }}">Email Address</label>
     {{ form.email(class="form-control") }}
   </div>
   
@@ -1189,12 +1524,12 @@ if not os.path.exists('templates/login.html'):
   
   <div class="form-group">
     <label>Login As</label>
-    <div style="display: flex; gap: 1rem; justify-content: center;">
-      <label style="display: flex; align-items: center; gap: 0.5rem;">
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;" class="role-selection">
+      <label style="display: flex; align-items: center; gap: 0.5rem; min-width: 120px; justify-content: center;">
         <input type="radio" name="role" value="client" checked style="width: auto;">
         <span>Client</span>
       </label>
-      <label style="display: flex; align-items: center; gap: 0.5rem;">
+      <label style="display: flex; align-items: center; gap: 0.5rem; min-width: 120px; justify-content: center;">
         <input type="radio" name="role" value="admin" style="width: auto;">
         <span>Admin</span>
       </label>
@@ -1206,7 +1541,7 @@ if not os.path.exists('templates/login.html'):
   </div>
   
   <div style="text-align: center; margin-top: 1rem;">
-    <a href="{{ url_for('reset_password_request') }}" style="color: #667eea; text-decoration: none; font-size: 0.9rem;">🔑 Forgot Password?</a>
+    <a href="{{ url_for('reset_password_request') }}" style="color: #667eea; text-decoration: none; font-size: 0.9rem;">Forgot Password?</a>
   </div>
 </form>
 {% endblock %}
@@ -1216,25 +1551,25 @@ if not os.path.exists('templates/register.html'):
     with open('templates/register.html', 'w', encoding='utf-8') as f:
         f.write("""{% extends 'base.html' %}{% block content %}
 <div class="welcome-section">
-  <h2>📝 Create Account</h2>
-  <p>Join Sensi Secure Web App and become part of our secure community.</p>
+     <h2>Create Account</h2>
+   <p>Join Sensi Secure Web App and become part of our secure community.</p>
 </div>
 
 <form method='POST' style="max-width: 400px; margin: 0 auto;">
   {{ form.hidden_tag() }}
   
   <div class="form-group">
-    <label for="{{ form.email.id }}">📧 Email Address</label>
+    <label for="{{ form.email.id }}">Email Address</label>
     {{ form.email(class="form-control") }}
   </div>
   
   <div class="form-group">
-    <label for="{{ form.password.id }}">🔒 Password (min. 10 characters)</label>
+    <label for="{{ form.password.id }}">Password (min. 10 characters)</label>
     {{ form.password(class="form-control") }}
   </div>
   
   <div style="text-align: center;">
-    <button type='submit' class="btn">🚀 Create Account</button>
+         <button type='submit' class="btn">Create Account</button>
   </div>
 </form>
 {% endblock %}
@@ -1244,30 +1579,30 @@ if not os.path.exists('templates/contact.html'):
     with open('templates/contact.html', 'w', encoding='utf-8') as f:
         f.write("""{% extends 'base.html' %}{% block content %}
 <div class="welcome-section">
-  <h2>📧 Contact Us</h2>
-  <p>Have a question or want to get in touch? Send us a message!</p>
+     <h2>Contact Us</h2>
+   <p>Have a question or want to get in touch? Send us a message!</p>
 </div>
 
-<form method='POST' style="max-width: 500px; margin: 0 auto;">
+<form method='POST' style="max-width: 500px; margin: 0 auto;" class="contact-form">
   {{ form.hidden_tag() }}
   
   <div class="form-group">
-    <label for="{{ form.name.id }}">👤 Full Name</label>
+         <label for="{{ form.name.id }}">Full Name</label>
     {{ form.name(class="form-control") }}
   </div>
   
   <div class="form-group">
-    <label for="{{ form.email.id }}">📧 Email Address</label>
+    <label for="{{ form.email.id }}">Email Address</label>
     {{ form.email(class="form-control") }}
   </div>
   
   <div class="form-group">
-    <label for="{{ form.message.id }}">💬 Message</label>
+    <label for="{{ form.message.id }}">Message</label>
     {{ form.message(class="form-control", rows=5) }}
   </div>
   
   <div style="text-align: center;">
-    <button type='submit' class="btn">📤 Send Message</button>
+    <button type='submit' class="btn">Send Message</button>
   </div>
 </form>
 {% endblock %}
@@ -1277,13 +1612,13 @@ if not os.path.exists('templates/dashboard.html'):
     with open('templates/dashboard.html', 'w', encoding='utf-8') as f:
         f.write("""{% extends 'base.html' %}{% block content %}
 <div class="welcome-section">
-  <h2>📊 Admin Dashboard</h2>
+  <h2>Admin Dashboard</h2>
   <p>Monitor security events, contact messages, and system activity</p>
 </div>
 
 <!-- User Statistics Section -->
 <div class="dashboard-section">
-  <h3>👥 User Statistics</h3>
+  <h3>User Statistics</h3>
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
     <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 15px; text-align: center;">
       <h4 style="margin: 0; font-size: 2rem;">{{ total_users }}</h4>
@@ -1302,36 +1637,36 @@ if not os.path.exists('templates/dashboard.html'):
   </div>
 </div>
 
-<!-- User Management Section -->
-<div class="dashboard-section">
-  <h3>👥 User Management</h3>
-  <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
-    <input type="text" id="userSearch" placeholder="🔍 Search users by email..." style="width: 70%; padding: 0.5rem; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 0.9rem;" onkeyup="filterUsers()">
-    <a href="{{ url_for('admin_users') }}" style="background: #17a2b8; color: white; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; font-size: 0.9rem; transition: all 0.3s ease;" onmouseover="this.style.background='#138496'" onmouseout="this.style.background='#17a2b8'">
-      📊 Full User Management
-    </a>
-  </div>
+  <!-- User Management Section -->
+  <div class="dashboard-section">
+    <h3>User Management</h3>
+    <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;" class="search-container">
+      <input type="text" id="userSearch" placeholder="Search users by email..." style="width: 70%; padding: 0.5rem; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 0.9rem;" onkeyup="filterUsers()">
+      <a href="{{ url_for('admin_users') }}" style="background: #17a2b8; color: white; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; font-size: 0.9rem; transition: all 0.3s ease;" onmouseover="this.style.background='#138496'" onmouseout="this.style.background='#138496'">
+        Full User Management
+      </a>
+    </div>
   
   {% if all_users %}
     <div style="max-height: 400px; overflow-y: auto;">
       <ul style="list-style: none; padding: 0;">
         {% for user in all_users %}
           <li class="user-item" data-email="{{ user.email.lower() }}" style="background: white; padding: 1rem; margin-bottom: 0.5rem; border-radius: 8px; border-left: 4px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div>
+            <div style="display: flex; justify-content: space-between; align-items: center;" class="flex-container">
+              <div class="user-info">
                 <strong style="color: #667eea;">{{ user.email }}</strong>
                 <span style="color: #666; font-size: 0.9rem;">({{ user.created_at.strftime('%Y-%m-%d %H:%M') }})</span><br>
                 <span style="background: {% if user.role == 'admin' %}#dc3545{% else %}#28a745{% endif %}; color: white; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">{{ user.role|upper }}</span>
               </div>
-              <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <div style="display: flex; align-items: center; gap: 0.5rem;" class="user-actions">
                 <span style="background: {% if user.created_at >= (moment().subtract(30, 'days').toDate()) %}#28a745{% else %}#ffc107{% endif %}; color: white; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">
                   {% if user.created_at >= (moment().subtract(30, 'days').toDate()) %}ACTIVE{% else %}INACTIVE{% endif %}
                 </span>
                 {% if user.role != 'admin' and user.id != current_user.id %}
-                  <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirm('⚠️ WARNING: Are you sure you want to delete user account \"{{ user.email }}\"?\n\nThis action will:\n• Permanently delete the user account\n• Remove all associated data\n• Cannot be undone\n\nType DELETE to confirm:')">
+                  <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirm('WARNING: Are you sure you want to delete user account \"{{ user.email }}\"?\n\nThis action will:\n• Permanently delete the user account\n• Remove all associated data\n• Cannot be undone\n\nType DELETE to confirm:')">
                     <input type="text" name="confirm_delete" placeholder="Type DELETE" style="width: 80px; padding: 0.2rem; border: 1px solid #dc3545; border-radius: 4px; font-size: 0.7rem; margin-right: 0.5rem;" required>
                     <button type="submit" style="background: #dc3545; color: white; border: none; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.7rem; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.background='#c82333'" onmouseout="this.style.background='#dc3545'">
-                      🗑️ Delete
+                      Delete
                     </button>
                   </form>
                 {% endif %}
@@ -1374,7 +1709,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return false;
       }
       
-      if (!confirm('⚠️ FINAL WARNING: This will permanently delete the user account. Are you absolutely sure?')) {
+      if (!confirm('FINAL WARNING: This will permanently delete the user account. Are you absolutely sure?')) {
         e.preventDefault();
         return false;
       }
@@ -1384,7 +1719,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <div class="dashboard-section">
-  <h3>📧 Recent Contact Messages</h3>
+  <h3>Recent Contact Messages</h3>
   {% if messages %}
     <ul style="list-style: none; padding: 0;">
       {% for m in messages %}
@@ -1401,7 +1736,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <div class="dashboard-section">
-  <h3>📋 Recent Security Logs</h3>
+  <h3>Recent Security Logs</h3>
   {% if logs %}
     <ul style="list-style: none; padding: 0;">
       {% for l in logs %}
@@ -1420,7 +1755,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <div class="export-link">
-  <a href='/admin/logs.csv'>📥 Export Logs CSV</a>
+  <a href='/admin/logs.csv'>Export Logs CSV</a>
 </div>
 {% endblock %}
 """)
@@ -1429,16 +1764,16 @@ if not os.path.exists('templates/errors.html'):
     with open('templates/errors.html', 'w', encoding='utf-8') as f:
         f.write("""{% extends 'base.html' %}{% block content %}
 <div class="welcome-section">
-  <h2>⚠️ Error {{ code }}</h2>
+  <h2>Error {{ code }}</h2>
   <p>Your request could not be completed.</p>
 </div>
 
 <div style="text-align: center; margin-top: 2rem;">
   <div style="background: #f8f9fa; padding: 2rem; border-radius: 15px; border-left: 4px solid #dc3545;">
-    <h3 style="color: #dc3545;">🚫 Access Denied</h3>
+    <h3 style="color: #dc3545;">Access Denied</h3>
     <p style="color: #666;">The page you're trying to access is not available or you don't have permission to view it.</p>
     <div style="margin-top: 1.5rem;">
-      <a href="/" class="btn">🏠 Go Home</a>
+      <a href="/" class="btn">Go Home</a>
     </div>
   </div>
 </div>
@@ -1465,7 +1800,7 @@ if not os.path.exists('templates/client_dashboard.html'):
 
 <div class="dashboard-section">
   <h3>Quick Actions</h3>
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;" class="grid-container">
     <a href="{{ url_for('contact') }}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 15px; text-decoration: none; text-align: center; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
       <h4 style="margin: 0; font-size: 1.2rem;">Send Message</h4>
       <p style="margin: 0.5rem 0 0 0; opacity: 0.9;">Contact support or submit a request</p>
@@ -1519,7 +1854,7 @@ if not os.path.exists('templates/reset_password_request.html'):
     with open('templates/reset_password_request.html', 'w', encoding='utf-8') as f:
         f.write("""{% extends 'base.html' %}{% block content %}
 <div class="welcome-section">
-  <h2>🔑 Reset Password</h2>
+  <h2>Reset Password</h2>
   <p>Enter your email address and we'll send you a password reset link.</p>
 </div>
 
@@ -1527,16 +1862,16 @@ if not os.path.exists('templates/reset_password_request.html'):
   {{ form.hidden_tag() }}
   
   <div class="form-group">
-    <label for="{{ form.email.id }}">📧 Email Address</label>
+    <label for="{{ form.email.id }}">Email Address</label>
     {{ form.email(class="form-control") }}
   </div>
   
   <div style="text-align: center;">
-    <button type='submit' class="btn">📤 Send Reset Link</button>
+    <button type='submit' class="btn">Send Reset Link</button>
   </div>
   
   <div style="text-align: center; margin-top: 1rem;">
-    <a href="{{ url_for('login') }}" style="color: #667eea; text-decoration: none; font-size: 0.9rem;">🔙 Back to Login</a>
+    <a href="{{ url_for('login') }}" style="color: #667eea; text-decoration: none; font-size: 0.9rem;">Back to Login</a>
   </div>
 </form>
 {% endblock %}
@@ -1546,7 +1881,7 @@ if not os.path.exists('templates/reset_password.html'):
     with open('templates/reset_password.html', 'w', encoding='utf-8') as f:
         f.write("""{% extends 'base.html' %}{% block content %}
 <div class="welcome-section">
-  <h2>🔑 Set New Password</h2>
+  <h2>Set New Password</h2>
   <p>Enter your new password below.</p>
 </div>
 
@@ -1554,17 +1889,17 @@ if not os.path.exists('templates/reset_password.html'):
   {{ form.hidden_tag() }}
   
   <div class="form-group">
-    <label for="{{ form.password.id }}">🔒 New Password (min. 10 characters)</label>
+    <label for="{{ form.password.id }}">New Password (min. 10 characters)</label>
     {{ form.password(class="form-control") }}
   </div>
   
   <div class="form-group">
-    <label for="{{ form.confirm_password.id }}">🔒 Confirm New Password</label>
+    <label for="{{ form.confirm_password.id }}">Confirm New Password</label>
     {{ form.confirm_password(class="form-control") }}
   </div>
   
   <div style="text-align: center;">
-    <button type='submit' class="btn">💾 Update Password</button>
+    <button type='submit' class="btn">Update Password</button>
   </div>
 </form>
 {% endblock %}

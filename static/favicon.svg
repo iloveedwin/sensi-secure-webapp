@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <linearGradient id="lockGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Modern padlock body - bigger -->
+  <rect x="8" y="14" width="16" height="18" rx="4" 
+        fill="url(#lockGradient)" 
+        stroke="#fff" 
+        stroke-width="1.5"/>
+  
+  <!-- Lock shackle (top part) - bigger -->
+  <path d="M6 14c0-5.5 4.5-10 10-10s10 4.5 10 10" 
+        fill="none" 
+        stroke="url(#lockGradient)" 
+        stroke-width="4" 
+        stroke-linecap="round"/>
+  
+  <!-- Lock keyhole - bigger -->
+  <circle cx="16" cy="24" r="3" fill="#fff" opacity="0.9"/>
+  <rect x="14.5" y="24" width="3" height="6" fill="#fff" opacity="0.9"/>
+  
+  <!-- Security dots pattern - bigger -->
+  <circle cx="10" cy="28" r="1.2" fill="#fff" opacity="0.6"/>
+  <circle cx="22" cy="28" r="1.2" fill="#fff" opacity="0.6"/>
+  <circle cx="16" cy="30" r="1.2" fill="#fff" opacity="0.6"/>
+</svg>
