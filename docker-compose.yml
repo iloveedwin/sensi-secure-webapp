@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  sensi-webapp:
+    build: .
+    container_name: sensi-secure-webapp
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_APP=app.py
+      - FLASK_ENV=production
+      - SECRET_KEY=your_super_secret_key_change_this_in_production
+      - DATABASE_URL=sqlite:///sensi.db
+      - ALLOW_SELF_REGISTER=true
+      - SESSION_LIFETIME_MIN=20
+      - CSP_ENABLED=true
+      - SECURE_COOKIES=false
+      # Email configuration (optional)
+      # - MAIL_SERVER=smtp.gmail.com
+      # - MAIL_PORT=587
+      # - MAIL_USE_TLS=true
+      # - MAIL_USERNAME=your_email@gmail.com
+      # - MAIL_PASSWORD=your_app_password
+      # - MAIL_FROM=your_email@gmail.com
+    volumes:
+      - ./data:/app/data
+      - ./var:/app/var
+      - ./templates:/app/templates
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Add a reverse proxy with nginx
+  nginx:
+    image: nginx:alpine
+    container_name: sensi-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - sensi-webapp
+    restart: unless-stopped
+    profiles:
+      - production
+
+volumes:
+  data:
+  logs:

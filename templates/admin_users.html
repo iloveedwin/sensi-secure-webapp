@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="welcome-section">
+  <h2>👥 User Management</h2>
+  <p>Manage all user accounts in the system</p>
+</div>
+
+<!-- User Statistics -->
+<div class="dashboard-section">
+  <h3>📊 User Overview</h3>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 15px; text-align: center;">
+      <h4 style="margin: 0; font-size: 2rem;">{{ users.total }}</h4>
+      <p style="margin: 0; opacity: 0.9;">Total Users</p>
+    </div>
+    <div style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 1.5rem; border-radius: 15px; text-align: center;">
+      <h4 style="margin: 0; font-size: 2rem;">{{ users.items|selectattr('role', 'equalto', 'admin')|list|length }}</h4>
+      <p style="margin: 0; opacity: 0.9;">Admin Users</p>
+    </div>
+         <div style="background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%); color: white; padding: 1.5rem; border-radius: 15px; text-align: center;">
+       <h4 style="margin: 0; font-size: 2rem;">{{ users.items|selectattr('role', 'equalto', 'client')|list|length }}</h4>
+       <p style="margin: 0; opacity: 0.9;">Regular Users</p>
+     </div>
+  </div>
+</div>
+
+<!-- Search and Filters -->
+<div class="dashboard-section">
+  <h3>🔍 Search & Filter</h3>
+  <div style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+    <input type="text" id="userSearch" placeholder="🔍 Search users by email..." style="flex: 1; min-width: 250px; padding: 0.5rem; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 0.9rem;" onkeyup="filterUsers()">
+         <select id="roleFilter" style="padding: 0.5rem; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 0.9rem;" onchange="filterUsers()">
+       <option value="">All Roles</option>
+       <option value="admin">Admin</option>
+       <option value="client">Client</option>
+     </select>
+    <select id="statusFilter" style="padding: 0.5rem; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 0.9rem;" onchange="filterUsers()">
+      <option value="">All Status</option>
+      <option value="active">Active (30 days)</option>
+      <option value="inactive">Inactive (30+ days)</option>
+    </select>
+  </div>
+</div>
+
+<!-- Users List -->
+<div class="dashboard-section">
+  <h3>👤 All Users</h3>
+  
+  {% if users.items %}
+    <div style="max-height: 600px; overflow-y: auto;">
+      <table style="width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <thead>
+          <tr style="background: #667eea; color: white;">
+            <th style="padding: 1rem; text-align: left;">Email</th>
+            <th style="padding: 1rem; text-align: left;">Role</th>
+            <th style="padding: 1rem; text-align: left;">Created</th>
+            <th style="padding: 1rem; text-align: left;">Status</th>
+            <th style="padding: 1rem; text-align: center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users.items %}
+                         <tr class="user-item" data-email="{{ user.email.lower() }}" data-role="{{ user.role }}" data-status="{% if user_statuses[user.id] %}active{% else %}inactive{% endif %}" style="border-bottom: 1px solid #e1e5e9;">
+              <td style="padding: 1rem;">
+                <strong style="color: #667eea;">{{ user.email }}</strong>
+              </td>
+              <td style="padding: 1rem;">
+                <span style="background: {% if user.role == 'admin' %}#dc3545{% else %}#28a745{% endif %}; color: white; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">{{ user.role|upper }}</span>
+              </td>
+              <td style="padding: 1rem;">
+                <span style="color: #666; font-size: 0.9rem;">{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+              </td>
+              <td style="padding: 1rem;">
+                                 <span style="background: {% if user_statuses[user.id] %}#28a745{% else %}#ffc107{% endif %}; color: white; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">
+                   {% if user_statuses[user.id] %}ACTIVE{% else %}INACTIVE{% endif %}
+                 </span>
+              </td>
+              <td style="padding: 1rem; text-align: center;">
+                {% if user.role != 'admin' and user.id != current_user.id %}
+                  <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirmDelete('{{ user.email }}')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" style="background: #dc3545; color: white; border: none; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.7rem; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.background='#c82333'" onmouseout="this.style.background='#dc3545'">
+                      🗑️ Delete
+                    </button>
+                  </form>
+                {% else %}
+                  <span style="color: #999; font-style: italic;">Protected</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if users.pages > 1 %}
+      <div style="margin-top: 2rem; text-align: center;">
+        <div style="display: inline-flex; gap: 0.5rem; align-items: center;">
+          {% if users.has_prev %}
+            <a href="{{ url_for('admin_users', page=users.prev_num) }}" style="background: #667eea; color: white; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; font-size: 0.9rem;">← Previous</a>
+          {% endif %}
+          
+          <span style="padding: 0.5rem 1rem; background: #f8f9fa; border-radius: 8px; font-size: 0.9rem;">
+            Page {{ users.page }} of {{ users.pages }}
+          </span>
+          
+          {% if users.has_next %}
+            <a href="{{ url_for('admin_users', page=users.next_num) }}" style="background: #667eea; color: white; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; font-size: 0.9rem;">Next →</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  {% else %}
+    <p style="text-align: center; color: #666; font-style: italic;">No users found.</p>
+  {% endif %}
+</div>
+
+<!-- Back to Dashboard -->
+<div style="text-align: center; margin-top: 2rem;">
+  <a href="{{ url_for('dashboard') }}" style="background: #6c757d; color: white; padding: 0.75rem 1.5rem; border-radius: 8px; text-decoration: none; font-size: 0.9rem; transition: all 0.3s ease;" onmouseover="this.style.background='#5a6268'" onmouseout="this.style.background='#6c757d'">
+    ← Back to Dashboard
+  </a>
+</div>
+
+<script>
+function filterUsers() {
+  const searchInput = document.getElementById('userSearch');
+  const roleFilter = document.getElementById('roleFilter');
+  const statusFilter = document.getElementById('statusFilter');
+  
+  const searchTerm = searchInput.value.toLowerCase();
+  const roleTerm = roleFilter.value;
+  const statusTerm = statusFilter.value;
+  
+  const userItems = document.querySelectorAll('.user-item');
+  
+  userItems.forEach(item => {
+    const email = item.getAttribute('data-email');
+    const role = item.getAttribute('data-role');
+    const status = item.getAttribute('data-status');
+    
+    const matchesSearch = email.includes(searchTerm);
+    const matchesRole = !roleTerm || role === roleTerm;
+    const matchesStatus = !statusTerm || status === statusTerm;
+    
+    if (matchesSearch && matchesRole && matchesStatus) {
+      item.style.display = 'table-row';
+    } else {
+      item.style.display = 'none';
+    }
+  });
+}
+
+function confirmDelete(userEmail) {
+  return confirm(`⚠️ WARNING: Are you sure you want to delete user account "${userEmail}"?\n\nThis action will:\n• Permanently delete the user account\n• Remove all associated data\n• Cannot be undone\n\nAre you absolutely sure?`);
+}
+
+// Initialize filters
+document.addEventListener('DOMContentLoaded', function() {
+  filterUsers();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block content %}
+<div class="welcome-section">
+  <h2>Error {{ code }}</h2>
+  <p>Your request could not be completed.</p>
+</div>
+
+<div style="text-align: center; margin-top: 2rem;">
+  <div style="background: #f8f9fa; padding: 2rem; border-radius: 15px; border-left: 4px solid #dc3545;">
+    <h3 style="color: #dc3545;">Access Denied</h3>
+    <p style="color: #666;">The page you're trying to access is not available or you don't have permission to view it.</p>
+    <div style="margin-top: 1.5rem;">
+      <a href="/" class="btn">Go Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

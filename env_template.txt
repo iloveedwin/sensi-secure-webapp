@@ -1,0 +1,31 @@
+# Sensi Secure Web App - Environment Configuration
+# Copy this file to .env and fill in your actual values
+
+# Security
+SECRET_KEY=your_super_secret_key_here_change_me_in_production
+
+# Database
+DATABASE_URL=sqlite:///sensi.db
+
+# Session & Security
+SESSION_LIFETIME_MIN=20
+SECURE_COOKIES=false
+CSP_ENABLED=true
+ALLOW_SELF_REGISTER=true
+
+# File Upload Limits
+MAX_CONTENT_LENGTH=2097152
+
+# Email Configuration (for password reset)
+MAIL_SERVER=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USE_TLS=true
+MAIL_USERNAME=your_email@gmail.com
+MAIL_PASSWORD=your_app_password_here
+MAIL_FROM=noreply@sensi.com
+
+# Gmail Setup Instructions:
+# 1. Enable 2-Factor Authentication on your Google account
+# 2. Generate an App Password: https://myaccount.google.com/apppasswords
+# 3. Use the App Password (not your regular password) in MAIL_PASSWORD
+# 4. Make sure "Less secure app access" is OFF (App Passwords are more secure)

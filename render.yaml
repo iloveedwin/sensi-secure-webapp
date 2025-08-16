@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: sensi-secure-webapp
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sensi-db
+          property: connectionString
+      - key: SECURE_COOKIES
+        value: true
+      - key: CSP_ENABLED
+        value: true
+      - key: SESSION_LIFETIME_MIN
+        value: "20"
+      - key: MAX_CONTENT_LENGTH
+        value: "2097152"
+      - key: ALLOW_SELF_REGISTER
+        value: "true"
+      - key: MAIL_SERVER
+        value: "smtp.gmail.com"
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USE_TLS
+        value: "true"
+      - key: MAIL_USERNAME
+        value: ""
+      - key: MAIL_PASSWORD
+        value: ""
+
+databases:
+  - name: sensi-db
+    databaseName: sensi
+    user: sensi_user
+    plan: free

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="welcome-section">
+  <h2>📊 Admin Dashboard</h2>
+  <p>Monitor security events, contact messages, and system activity</p>
+</div>
+
+<!-- User Statistics Section -->
+<div class="dashboard-section">
+  <h3>👥 User Statistics</h3>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 15px; text-align: center;">
+      <h4 style="margin: 0; font-size: 2rem;">{{ total_users }}</h4>
+      <p style="margin: 0; opacity: 0.9;">Total Users</p>
+    </div>
+    <div style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 1.5rem; border-radius: 15px; text-align: center;">
+      <h4 style="margin: 0; font-size: 2rem;">{{ active_users }}</h4>
+      <p style="margin: 0; opacity: 0.9;">Active Users</p>
+      <small style="opacity: 0.8;">(Last 30 days)</small>
+    </div>
+    <div style="background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%); color: white; padding: 1.5rem; border-radius: 15px; text-align: center;">
+      <h4 style="margin: 0; font-size: 2rem;">{{ inactive_users }}</h4>
+      <p style="margin: 0; opacity: 0.9;">Inactive Users</p>
+      <small style="opacity: 0.8;">(30+ days old)</small>
+    </div>
+  </div>
+</div>
+
+<!-- User Management Section -->
+<div class="dashboard-section">
+  <h3>👥 User Management</h3>
+  <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+    <input type="text" id="userSearch" placeholder="🔍 Search users by email..." style="width: 70%; padding: 0.5rem; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 0.9rem;" onkeyup="filterUsers()">
+    <a href="{{ url_for('admin_users') }}" style="background: #17a2b8; color: white; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none; font-size: 0.9rem; transition: all 0.3s ease;" onmouseover="this.style.background='#138496'" onmouseout="this.style.background='#17a2b8'">
+      📊 Full User Management
+    </a>
+  </div>
+  
+  {% if all_users %}
+    <div style="max-height: 400px; overflow-y: auto;">
+      <ul style="list-style: none; padding: 0;">
+        {% for user in all_users %}
+          <li class="user-item" data-email="{{ user.email.lower() }}" style="background: white; padding: 1rem; margin-bottom: 0.5rem; border-radius: 8px; border-left: 4px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong style="color: #667eea;">{{ user.email }}</strong>
+                <span style="color: #666; font-size: 0.9rem;">({{ user.created_at.strftime('%Y-%m-%d %H:%M') }})</span><br>
+                <span style="background: {% if user.role == 'admin' %}#dc3545{% else %}#28a745{% endif %}; color: white; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">{{ user.role|upper }}</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span style="background: {% if user_statuses[user.id] %}#28a745{% else %}#ffc107{% endif %}; color: white; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">
+                  {% if user_statuses[user.id] %}ACTIVE{% else %}INACTIVE{% endif %}
+                </span>
+                {% if user.role != 'admin' and user.id != current_user.id %}
+                  <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirmDelete('{{ user.email }}')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" style="background: #dc3545; color: white; border: none; padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.7rem; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.background='#c82333'" onmouseout="this.style.background='#dc3545'">
+                      🗑️ Delete
+                    </button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% else %}
+    <p style="text-align: center; color: #666; font-style: italic;">No users yet.</p>
+  {% endif %}
+</div>
+
+<div class="dashboard-section">
+  <h3>📧 Recent Contact Messages</h3>
+  {% if messages %}
+    <ul style="list-style: none; padding: 0;">
+      {% for m in messages %}
+        <li style="background: white; padding: 1rem; margin-bottom: 0.5rem; border-radius: 8px; border-left: 4px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <strong style="color: #667eea;">{{ m.email }}</strong>
+          <span style="color: #666; font-size: 0.9rem;">({{ m.created_at.strftime('%Y-%m-%d %H:%M') }})</span><br>
+          <strong>{{ m.name }}</strong>: {{ m.message[:100] }}{% if m.message|length > 100 %}...{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p style="text-align: center; color: #666; font-style: italic;">No messages yet.</p>
+  {% endif %}
+</div>
+
+<div class="dashboard-section">
+  <h3>📋 Recent Security Logs</h3>
+  {% if logs %}
+    <ul style="list-style: none; padding: 0;">
+      {% for l in logs %}
+        <li class="log-item {% if l.severity == 'WARN' %}warn{% elif l.severity == 'ERROR' %}error{% endif %}">
+          <span style="color: #666; font-size: 0.8rem;">[{{ l.created_at.strftime('%Y-%m-%d %H:%M:%S') }}]</span>
+          <strong style="color: #667eea;">{{ l.event_type }}</strong>
+          <span style="color: #666;">({{ l.severity }})</span><br>
+          <span style="color: #666;">{{ l.ip }} {{ l.path }}</span><br>
+          <span style="color: #333;">{{ l.message }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p style="text-align: center; color: #666; font-style: italic;">No logs yet.</p>
+  {% endif %}
+</div>
+
+<div class="export-link">
+  <a href='/admin/logs.csv'>📥 Export Logs CSV</a>
+</div>
+
+<script>
+function filterUsers() {
+  const input = document.getElementById('userSearch');
+  const filter = input.value.toLowerCase();
+  const userItems = document.querySelectorAll('.user-item');
+  
+  userItems.forEach(item => {
+    const email = item.getAttribute('data-email');
+    if (email.includes(filter)) {
+      item.style.display = 'block';
+    } else {
+      item.style.display = 'none';
+    }
+  });
+}
+
+function confirmDelete(userEmail) {
+  return confirm(`⚠️ WARNING: Are you sure you want to delete user account "${userEmail}"?\n\nThis action will:\n• Permanently delete the user account\n• Remove all associated data\n• Cannot be undone\n\nAre you absolutely sure?`);
+}
+</script>
+{% endblock %}

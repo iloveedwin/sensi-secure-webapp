@@ -1,0 +1,65 @@
+{% extends 'base.html' %}{% block content %}
+<div class="welcome-section">
+  <h2>Client Dashboard</h2>
+  <p>Welcome back, {{ current_user.email }}! Here's your personal dashboard.</p>
+</div>
+
+<div class="dashboard-section">
+  <h3>Account Information</h3>
+  <div style="background: white; padding: 1.5rem; border-radius: 15px; border-left: 4px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    <p><strong>Email:</strong> {{ current_user.email }}</p>
+    <p><strong>Account Created:</strong> {{ current_user.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+    <p><strong>Role:</strong> <span style="background: #28a745; color: white; padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.8rem; font-weight: bold;">{{ current_user.role|upper }}</span></p>
+  </div>
+</div>
+
+<div class="dashboard-section">
+  <h3>Quick Actions</h3>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+    <a href="{{ url_for('contact') }}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 15px; text-decoration: none; text-align: center; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+      <h4 style="margin: 0; font-size: 1.2rem;">Send Message</h4>
+      <p style="margin: 0.5rem 0 0 0; opacity: 0.9;">Contact support or submit a request</p>
+    </a>
+    
+    <a href="{{ url_for('index') }}" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 1.5rem; border-radius: 15px; text-decoration: none; text-align: center; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+      <h4 style="margin: 0; font-size: 1.2rem;">Go Home</h4>
+      <p style="margin: 0.5rem 0 0 0; opacity: 0.9;">Return to main page</p>
+    </a>
+  </div>
+</div>
+
+<div class="dashboard-section">
+  <h3>Your Recent Messages</h3>
+  {% if user_messages %}
+    <ul style="list-style: none; padding: 0;">
+      {% for m in user_messages %}
+        <li style="background: white; padding: 1rem; margin-bottom: 0.5rem; border-radius: 8px; border-left: 4px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <strong style="color: #667eea;">{{ m.name }}</strong>
+          <span style="color: #666; font-size: 0.9rem;">({{ m.created_at.strftime('%Y-%m-%d %H:%M') }})</span><br>
+          <span style="color: #333;">{{ m.message[:100] }}{% if m.message|length > 100 %}...{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p style="text-align: center; color: #666; font-style: italic;">No messages yet. <a href="{{ url_for('contact') }}" style="color: #667eea;">Send your first message!</a></p>
+  {% endif %}
+</div>
+
+<div class="dashboard-section">
+  <h3>Recent Activity</h3>
+  {% if user_logs %}
+    <ul style="list-style: none; padding: 0;">
+      {% for l in user_logs %}
+        <li class="log-item {% if l.severity == 'WARN' %}warn{% elif l.severity == 'ERROR' %}error{% endif %}">
+          <span style="color: #666; font-size: 0.8rem;">[{{ l.created_at.strftime('%Y-%m-%d %H:%M:%S') }}]</span>
+          <strong style="color: #667eea;">{{ l.event_type }}</strong>
+          <span style="color: #666;">({{ l.severity }})</span><br>
+          <span style="color: #333;">{{ l.message }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p style="text-align: center; color: #666; font-style: italic;">No recent activity.</p>
+  {% endif %}
+</div>
+{% endblock %}

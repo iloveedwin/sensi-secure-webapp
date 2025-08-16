@@ -1,0 +1,206 @@
+{% extends 'base.html' %}{% block content %}
+<div class="welcome-section">
+  <h2>Login</h2>
+  <p>Welcome back! Please select your role and enter your credentials.</p>
+  <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 8px; padding: 1rem; margin: 1rem 0; text-align: center;">
+    <p style="margin: 0; color: #856404; font-size: 0.9rem;">
+      <strong>Security Note:</strong> You can only access the portal that matches your account role.
+    </p>
+    <p style="margin: 0.3rem 0 0 0; color: #856404; font-size: 0.8rem;">
+      <strong>Tip:</strong> Wrong role selection won't cause delays - only failed credentials trigger rate limiting.
+    </p>
+  </div>
+</div>
+
+<!-- Live Countdown Timer (hidden by default) -->
+<div id="countdown-container" style="display: none; background: #f8d7da; border: 1px solid #dc3545; border-radius: 8px; padding: 1rem; margin: 1rem 0; text-align: center;">
+  <p style="margin: 0; color: #721c24; font-size: 1rem;">
+    <strong>Account Temporarily Locked</strong>
+  </p>
+  <p style="margin: 0.5rem 0 0 0; color: #721c24; font-size: 0.9rem;">
+    Too many failed attempts. Please wait:
+  </p>
+  <div id="countdown-timer" style="font-size: 1.5rem; font-weight: bold; color: #dc3545; margin: 0.5rem 0;">
+    <span id="countdown-minutes">0</span>:<span id="countdown-seconds">00</span>
+  </div>
+  <p style="margin: 0.5rem 0 0 0; color: #721c24; font-size: 0.8rem;">
+    You can try again when the timer reaches zero.
+  </p>
+</div>
+
+<form method='POST' style="max-width: 400px; margin: 0 auto;">
+  {{ form.hidden_tag() }}
+  
+  <div class="form-group">
+    <label for="{{ form.email.id }}">Email Address</label>
+    {{ form.email(class="form-control") }}
+  </div>
+  
+  <div class="form-group">
+    <label for="{{ form.password.id }}">Password</label>
+    {{ form.password(class="form-control") }}
+  </div>
+  
+  <div class="form-group">
+    <label>Select Your Role</label>
+    <div style="display: flex; gap: 1rem; justify-content: center;">
+      <label style="display: flex; align-items: center; gap: 0.5rem;">
+        <input type="radio" name="role" value="client" checked style="width: auto;">
+        <span>Client</span>
+      </label>
+      <label style="display: flex; align-items: center; gap: 0.5rem;">
+        <input type="radio" name="role" value="admin" style="width: auto;">
+        <span>Admin</span>
+      </label>
+    </div>
+  </div>
+  
+  <div style="text-align: center;">
+    <button type='submit' class="btn" id="login-btn">Login</button>
+  </div>
+  
+  <div style="text-align: center; margin-top: 1rem;">
+    <a href="{{ url_for('reset_password_request') }}" style="color: #667eea; text-decoration: none; font-size: 0.9rem;">Forgot Password?</a>
+  </div>
+</form>
+
+<script>
+// Live countdown timer functionality
+let countdownInterval;
+
+function startCountdown(seconds) {
+    const countdownContainer = document.getElementById('countdown-container');
+    const countdownMinutes = document.getElementById('countdown-minutes');
+    const countdownSeconds = document.getElementById('countdown-seconds');
+    const loginBtn = document.getElementById('login-btn');
+    const form = document.querySelector('form');
+    
+    // Clear any existing countdown
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+    }
+    
+    // Show countdown container and disable form
+    countdownContainer.style.display = 'block';
+    loginBtn.disabled = true;
+    loginBtn.style.opacity = '0.5';
+    loginBtn.style.cursor = 'not-allowed';
+    
+    // Disable form inputs
+    const inputs = form.querySelectorAll('input');
+    inputs.forEach(input => input.disabled = true);
+    
+    let remainingSeconds = seconds;
+    
+    function updateCountdown() {
+        const minutes = Math.floor(remainingSeconds / 60);
+        const secs = remainingSeconds % 60;
+        
+        countdownMinutes.textContent = minutes;
+        countdownSeconds.textContent = secs.toString().padStart(2, '0');
+        
+        if (remainingSeconds <= 0) {
+            // Countdown finished - re-enable form
+            clearInterval(countdownInterval);
+            countdownContainer.style.display = 'none';
+            loginBtn.disabled = false;
+            loginBtn.style.opacity = '1';
+            loginBtn.style.cursor = 'pointer';
+            
+            // Re-enable form inputs
+            inputs.forEach(input => input.disabled = false);
+            
+            // Show success message
+            showMessage('You can now try logging in again.', 'success');
+        } else {
+            remainingSeconds--;
+        }
+    }
+    
+    // Start the countdown
+    updateCountdown();
+    countdownInterval = setInterval(updateCountdown, 1000);
+}
+
+function showMessage(message, type) {
+    // Remove existing messages
+    const existingMessages = document.querySelectorAll('.flash-message');
+    existingMessages.forEach(msg => msg.remove());
+    
+    // Create new message
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `flash-message ${type}`;
+    messageDiv.style.cssText = `
+        background: ${type === 'success' ? '#d4edda' : '#f8d7da'};
+        border: 1px solid ${type === 'success' ? '#c3e6cb' : '#f5c6cb'};
+        color: ${type === 'success' ? '#155724' : '#721c24'};
+        padding: 1rem;
+        border-radius: 8px;
+        margin: 1rem 0;
+        text-align: center;
+        font-size: 0.9rem;
+    `;
+    messageDiv.textContent = message;
+    
+    // Insert after welcome section
+    const welcomeSection = document.querySelector('.welcome-section');
+    welcomeSection.parentNode.insertBefore(messageDiv, welcomeSection.nextSibling);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (messageDiv.parentNode) {
+            messageDiv.remove();
+        }
+    }, 5000);
+}
+
+// Enhanced form submission to handle lockout responses
+document.querySelector('form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch('/login', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'locked') {
+            // Account is locked - start countdown
+            startCountdown(data.seconds);
+            showMessage(data.message, 'error');
+        } else if (data.status === 'role_mismatch') {
+            // Role mismatch - show message but don't lock
+            showMessage(data.message, 'error');
+        } else if (data.status === 'invalid_credentials') {
+            // Invalid credentials - show message
+            showMessage(data.message, 'error');
+        } else if (data.status === 'success') {
+            // Successful login - redirect
+            window.location.href = data.redirect;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('An error occurred. Please try again.', 'error');
+    });
+});
+
+// Check for lockout messages on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const lockoutMessage = document.querySelector('.messages li');
+    if (lockoutMessage && lockoutMessage.textContent.includes('Too many failed attempts')) {
+        // Extract seconds from message
+        const match = lockoutMessage.textContent.match(/(\d+)\s+seconds/);
+        if (match) {
+            const seconds = parseInt(match[1]);
+            startCountdown(seconds);
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  sensi-webapp-dev:
+    build: .
+    container_name: sensi-secure-webapp-dev
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_APP=app.py
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+      - SECRET_KEY=dev_secret_key
+      - DATABASE_URL=sqlite:///sensi.db
+      - ALLOW_SELF_REGISTER=true
+      - SESSION_LIFETIME_MIN=20
+      - CSP_ENABLED=true
+      - SECURE_COOKIES=false
+    volumes:
+      # Mount source code for live reload
+      - .:/app
+      # Exclude these from mounting to avoid conflicts
+      - /app/instance
+      - /app/var/log
+      - /app/__pycache__
+      - /app/.git
+    restart: unless-stopped
+    command: ["python", "app.py"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  data:
+  logs:
