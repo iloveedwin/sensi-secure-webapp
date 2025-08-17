@@ -688,10 +688,10 @@ def reset_password_request():
             session['reset_email'] = email
             flash('Password reset link has been created! Click the link below to reset your password.')
             return redirect(url_for('password_reset_popup'))
-        else:
-            # Don't reveal if email exists or not (security best practice)
-            flash('If an account with that email exists, a password reset link has been created.')
-            return redirect(url_for('login'))
+    
+    # Don't reveal if email exists or not (security best practice)
+    flash('If an account with that email exists, a password reset link has been created.')
+    return redirect(url_for('login'))
     
     # GET request - show the form
     return render_template('reset_password_request.html', form=form)
