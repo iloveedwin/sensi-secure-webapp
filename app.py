@@ -65,15 +65,21 @@ app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME', '')
 app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD', '')
 app.config['MAIL_FROM'] = os.getenv('MAIL_FROM', 'noreply@sensi.com')
 
-# Check if email is properly configured
-EMAIL_CONFIGURED = bool(app.config['MAIL_USERNAME'] and app.config['MAIL_PASSWORD'])
-app.logger.info(f"Email configuration check: MAIL_USERNAME='{app.config['MAIL_USERNAME']}', MAIL_PASSWORD='{'*' * len(app.config['MAIL_PASSWORD']) if app.config['MAIL_PASSWORD'] else 'None'}', EMAIL_CONFIGURED={EMAIL_CONFIGURED}")
+# Email configuration will be checked dynamically
+def is_email_configured():
+    """Check if email is properly configured"""
+    username = app.config.get('MAIL_USERNAME')
+    password = app.config.get('MAIL_PASSWORD')
+    configured = bool(username and password)
+    app.logger.info(f"Email configuration check: MAIL_USERNAME='{username}', MAIL_PASSWORD='{'*' * len(password) if password else 'None'}', configured={configured}")
+    return configured
 
-if not EMAIL_CONFIGURED:
+# Log initial email configuration status
+if is_email_configured():
+    app.logger.info("Email is configured - password reset emails will be sent")
+else:
     app.logger.warning("Email not configured - password reset emails will not be sent")
     app.logger.info("To enable email, set MAIL_USERNAME and MAIL_PASSWORD environment variables")
-else:
-    app.logger.info("Email is configured - password reset emails will be sent")
 
 # Ensure runtime dirs exist
 os.makedirs('var/log', exist_ok=True)
@@ -668,9 +674,12 @@ def reset_password_request():
             # Create reset URL
             reset_url = url_for('reset_password', token=token, _external=True)
             
-            # Send email if configured, otherwise show popup for local development
-            app.logger.info(f"Password reset for {email}: EMAIL_CONFIGURED={EMAIL_CONFIGURED}")
-            if EMAIL_CONFIGURED:
+            # Send email if configured
+            email_configured = is_email_configured()
+            app.logger.info(f"Password reset for {email}: email_configured={email_configured}")
+            app.logger.info(f"Email config: MAIL_USERNAME='{app.config.get('MAIL_USERNAME')}', MAIL_PASSWORD='{'*' * len(app.config.get('MAIL_PASSWORD', '')) if app.config.get('MAIL_PASSWORD') else 'None'}'")
+            
+            if email_configured:
                 # Send real email
                 subject = "Password Reset Request - Sensi"
                 body = f"""
@@ -688,21 +697,22 @@ def reset_password_request():
                 </html>
                 """
                 
+                app.logger.info(f"Attempting to send password reset email to {email}")
                 if send_email(email, subject, body):
                     log_event('PASSWORD_RESET_EMAIL_SENT', f'Password reset email sent to {email}', 'INFO')
+                    app.logger.info(f"Password reset email sent successfully to {email}")
                     flash('Password reset link has been sent to your email address.')
                     return redirect(url_for('login'))
                 else:
                     log_event('PASSWORD_RESET_EMAIL_FAILED', f'Failed to send password reset email to {email}', 'ERROR')
+                    app.logger.error(f"Failed to send password reset email to {email}")
                     flash('Failed to send password reset email. Please try again later.')
                     return redirect(url_for('login'))
             else:
-                # Fallback to popup for local development
-                log_event('PASSWORD_RESET_LINK_CREATED', f'Password reset link created for {email}', 'INFO')
-                session['reset_url'] = reset_url
-                session['reset_email'] = email
-                flash('Password reset link has been created! Click the link below to reset your password.')
-                return redirect(url_for('password_reset_popup'))
+                # Email not configured - show error message
+                log_event('PASSWORD_RESET_EMAIL_FAILED', f'Email not configured for {email}', 'ERROR')
+                flash('Password reset email service is not configured. Please contact support.')
+                return redirect(url_for('login'))
         else:
             # User doesn't exist - don't reveal if email exists or not (security best practice)
             app.logger.info(f"No user found for email: '{email}'")
@@ -713,17 +723,25 @@ def reset_password_request():
     app.logger.info(f"Displaying password reset form for GET request")
     return render_template('reset_password_request.html', form=form)
 
-@app.route('/password-reset-popup')
-def password_reset_popup():
-    """Show popup with password reset link for local system"""
-    reset_url = session.get('reset_url')
-    reset_email = session.get('reset_email')
+# Popup route removed - using real email service instead
+
+@app.route('/test-email-config')
+def test_email_config():
+    """Test route to verify email configuration"""
+    if not current_user.is_authenticated or current_user.role != 'admin':
+        abort(403)
     
-    if not reset_url or not reset_email:
-        flash('Invalid password reset request.')
-        return redirect(url_for('login'))
+    config_status = {
+        'MAIL_SERVER': app.config.get('MAIL_SERVER'),
+        'MAIL_PORT': app.config.get('MAIL_PORT'),
+        'MAIL_USE_TLS': app.config.get('MAIL_USE_TLS'),
+        'MAIL_USERNAME': app.config.get('MAIL_USERNAME'),
+        'MAIL_PASSWORD': '***' if app.config.get('MAIL_PASSWORD') else 'None',
+        'MAIL_FROM': app.config.get('MAIL_FROM'),
+        'EMAIL_CONFIGURED': is_email_configured()
+    }
     
-    return render_template('password_reset_popup.html', reset_url=reset_url, reset_email=reset_email)
+    return jsonify(config_status)
 
 @app.route('/reset-password/<token>', methods=['GET', 'POST'])
 def reset_password(token):
