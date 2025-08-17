@@ -67,9 +67,13 @@ app.config['MAIL_FROM'] = os.getenv('MAIL_FROM', 'noreply@sensi.com')
 
 # Check if email is properly configured
 EMAIL_CONFIGURED = bool(app.config['MAIL_USERNAME'] and app.config['MAIL_PASSWORD'])
+app.logger.info(f"Email configuration check: MAIL_USERNAME='{app.config['MAIL_USERNAME']}', MAIL_PASSWORD='{'*' * len(app.config['MAIL_PASSWORD']) if app.config['MAIL_PASSWORD'] else 'None'}', EMAIL_CONFIGURED={EMAIL_CONFIGURED}")
+
 if not EMAIL_CONFIGURED:
     app.logger.warning("Email not configured - password reset emails will not be sent")
     app.logger.info("To enable email, set MAIL_USERNAME and MAIL_PASSWORD environment variables")
+else:
+    app.logger.info("Email is configured - password reset emails will be sent")
 
 # Ensure runtime dirs exist
 os.makedirs('var/log', exist_ok=True)
@@ -633,10 +637,20 @@ def admin_users():
 # ------------------------------------------------------
 @app.route('/reset-password', methods=['GET', 'POST'])
 def reset_password_request():
+    app.logger.info(f"Password reset request: method={request.method}, form_data={request.form}")
+    app.logger.info(f"Request URL: {request.url}")
+    app.logger.info(f"Request headers: {dict(request.headers)}")
+    
     form = PasswordResetRequestForm()
+    app.logger.info(f"Form created: {form}")
+    app.logger.info(f"Form errors: {form.errors}")
+    
     if form.validate_on_submit():
+        app.logger.info(f"Form submitted and validated successfully")
         email = form.email.data.lower()
+        app.logger.info(f"Email from form: '{email}'")
         user = User.query.filter_by(email=email).first()
+        app.logger.info(f"User found: {user is not None}")
         if user:
             # Generate secure token
             token = uuid.uuid4().hex
@@ -654,46 +668,49 @@ def reset_password_request():
             # Create reset URL
             reset_url = url_for('reset_password', token=token, _external=True)
             
-                    # Send email if configured, otherwise show popup for local development
-        if EMAIL_CONFIGURED:
-            # Send real email
-            subject = "Password Reset Request - Sensi"
-            body = f"""
-            <html>
-            <body>
-                <h2>Password Reset Request</h2>
-                <p>Hello,</p>
-                <p>You have requested a password reset for your Sensi account.</p>
-                <p><strong>Click the link below to reset your password:</strong></p>
-                <p><a href="{reset_url}" style="background: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; display: inline-block;">Reset Password</a></p>
-                <p><strong>Important:</strong> This link expires in 24 hours and can only be used once.</p>
-                <p>If you didn't request this reset, please ignore this email.</p>
-                <p>Best regards,<br>Sensi Security Team</p>
-            </body>
-            </html>
-            """
-            
-            if send_email(email, subject, body):
-                log_event('PASSWORD_RESET_EMAIL_SENT', f'Password reset email sent to {email}', 'INFO')
-                flash('Password reset link has been sent to your email address.')
-                return redirect(url_for('login'))
+            # Send email if configured, otherwise show popup for local development
+            app.logger.info(f"Password reset for {email}: EMAIL_CONFIGURED={EMAIL_CONFIGURED}")
+            if EMAIL_CONFIGURED:
+                # Send real email
+                subject = "Password Reset Request - Sensi"
+                body = f"""
+                <html>
+                <body>
+                    <h2>Password Reset Request</h2>
+                    <p>Hello,</p>
+                    <p>You have requested a password reset for your Sensi account.</p>
+                    <p><strong>Click the link below to reset your password:</strong></p>
+                    <p><a href="{reset_url}" style="background: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; display: inline-block;">Reset Password</a></p>
+                    <p><strong>Important:</strong> This link expires in 24 hours and can only be used once.</p>
+                    <p>If you didn't request this reset, please ignore this email.</p>
+                    <p>Best regards,<br>Sensi Security Team</p>
+                </body>
+                </html>
+                """
+                
+                if send_email(email, subject, body):
+                    log_event('PASSWORD_RESET_EMAIL_SENT', f'Password reset email sent to {email}', 'INFO')
+                    flash('Password reset link has been sent to your email address.')
+                    return redirect(url_for('login'))
+                else:
+                    log_event('PASSWORD_RESET_EMAIL_FAILED', f'Failed to send password reset email to {email}', 'ERROR')
+                    flash('Failed to send password reset email. Please try again later.')
+                    return redirect(url_for('login'))
             else:
-                log_event('PASSWORD_RESET_EMAIL_FAILED', f'Failed to send password reset email to {email}', 'ERROR')
-                flash('Failed to send password reset email. Please try again later.')
-                return redirect(url_for('login'))
+                # Fallback to popup for local development
+                log_event('PASSWORD_RESET_LINK_CREATED', f'Password reset link created for {email}', 'INFO')
+                session['reset_url'] = reset_url
+                session['reset_email'] = email
+                flash('Password reset link has been created! Click the link below to reset your password.')
+                return redirect(url_for('password_reset_popup'))
         else:
-            # Fallback to popup for local development
-            log_event('PASSWORD_RESET_LINK_CREATED', f'Password reset link created for {email}', 'INFO')
-            session['reset_url'] = reset_url
-            session['reset_email'] = email
-            flash('Password reset link has been created! Click the link below to reset your password.')
-            return redirect(url_for('password_reset_popup'))
-    
-    # Don't reveal if email exists or not (security best practice)
-    flash('If an account with that email exists, a password reset link has been created.')
-    return redirect(url_for('login'))
+            # User doesn't exist - don't reveal if email exists or not (security best practice)
+            app.logger.info(f"No user found for email: '{email}'")
+            flash('If an account with that email exists, a password reset link has been created.')
+            return redirect(url_for('login'))
     
     # GET request - show the form
+    app.logger.info(f"Displaying password reset form for GET request")
     return render_template('reset_password_request.html', form=form)
 
 @app.route('/password-reset-popup')
