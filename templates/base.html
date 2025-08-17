@@ -89,6 +89,9 @@
       padding: 0.5rem;
       border-radius: 8px;
       transition: all 0.3s ease;
+      z-index: 1001;
+      position: relative;
+      touch-action: manipulation;
     }
     
     .nav-toggle:hover {
@@ -318,13 +321,15 @@
         opacity: 0;
         visibility: hidden;
         transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        z-index: 999;
+        z-index: 1000;
+        pointer-events: none;
       }
       
       .nav-links.active {
         transform: translateX(0);
         opacity: 1;
         visibility: visible;
+        pointer-events: auto;
       }
       
       .nav-links li {
@@ -345,6 +350,9 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         transition: all 0.3s ease;
         margin-bottom: 0.5rem;
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
       }
       
       .nav-links a:hover {
@@ -378,11 +386,31 @@
       .nav-links a {
         padding: 1rem 1.2rem;
         font-size: 1rem;
+        min-height: 44px; /* Minimum touch target size */
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
       
       .nav-toggle {
         font-size: 1.6rem;
         padding: 0.6rem;
+        min-height: 44px; /* Minimum touch target size */
+        min-width: 44px;
+      }
+    }
+    
+    /* Touch device improvements */
+    @media (hover: none) and (pointer: coarse) {
+      .nav-links a {
+        padding: 1.5rem 2rem;
+        margin-bottom: 1rem;
+      }
+      
+      .nav-links a:active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        transform: scale(0.98);
       }
     }
   </style>
@@ -440,16 +468,26 @@
   <script>
     function toggleNav() {
       const navLinks = document.getElementById('navLinks');
-      navLinks.classList.toggle('active');
+      const navToggle = document.querySelector('.nav-toggle');
+      
+      if (navLinks.classList.contains('active')) {
+        navLinks.classList.remove('active');
+        navToggle.textContent = '☰';
+      } else {
+        navLinks.classList.add('active');
+        navToggle.textContent = '✕';
+      }
     }
     
     // Close mobile nav when clicking outside
     document.addEventListener('click', function(event) {
       const nav = document.querySelector('nav');
       const navLinks = document.getElementById('navLinks');
+      const navToggle = document.querySelector('.nav-toggle');
       
       if (!nav.contains(event.target) && navLinks.classList.contains('active')) {
         navLinks.classList.remove('active');
+        navToggle.textContent = '☰';
       }
     });
     
@@ -457,7 +495,9 @@
     document.querySelectorAll('.nav-links a').forEach(link => {
       link.addEventListener('click', () => {
         const navLinks = document.getElementById('navLinks');
+        const navToggle = document.querySelector('.nav-toggle');
         navLinks.classList.remove('active');
+        navToggle.textContent = '☰';
       });
     });
     
@@ -465,8 +505,15 @@
     document.addEventListener('keydown', function(event) {
       if (event.key === 'Escape') {
         const navLinks = document.getElementById('navLinks');
+        const navToggle = document.querySelector('.nav-toggle');
         navLinks.classList.remove('active');
+        navToggle.textContent = '☰';
       }
+    });
+    
+    // Prevent navigation toggle from closing when clicking the toggle button itself
+    document.querySelector('.nav-toggle').addEventListener('click', function(event) {
+      event.stopPropagation();
     });
   </script>
 </body>
